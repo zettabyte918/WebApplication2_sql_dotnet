@@ -1,0 +1,96 @@
+﻿@model WebApplication2_sql.ViewModels.EditViewModel
+@{
+    ViewData["Title"] = "Edit";
+
+    // Resolve existing image or fallback to noimage.jpg
+    var fileName = string.IsNullOrWhiteSpace(Model.ExistingImagePath) ? "noimage.jpg" : Model.ExistingImagePath;
+    var photoPath = Url.Content($"~/images/{fileName}");
+}
+<div class="container-fluid py-5 mb-5 hero-header">
+    <div class="container py-5">
+
+<h1>Edit</h1>
+<h4>Product</h4>
+<hr />
+
+<form asp-controller="Product" asp-action="Edit" method="post" enctype="multipart/form-data" class="mt-3">
+    @Html.AntiForgeryToken()
+
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    @* hidden fields *@
+    <input type="hidden" asp-for="ProductId" />
+    <input type="hidden" asp-for="ExistingImagePath" />
+
+    <div class="form-group">
+        <label asp-for="Name" class="control-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Price" class="control-label"></label>
+        <input asp-for="Price" class="form-control" />
+        <span asp-validation-for="Price" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="QteStock" class="control-label"></label>
+        <input asp-for="QteStock" class="form-control" />
+        <span asp-validation-for="QteStock" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="CategoryId" class="control-label"></label>
+        <select asp-for="CategoryId" class="form-control" asp-items="ViewBag.CategoryId"></select>
+        <span asp-validation-for="CategoryId" class="text-danger"></span>
+    </div>
+
+    @* File upload *@
+    <div class="form-group">
+        <label asp-for="ImagePath" class="control-label"></label>
+        <div class="custom-file">
+            <input asp-for="ImagePath" class="custom-file-input" id="imageInput" />
+            <label class="custom-file-label" for="imageInput">Cliquer ici pour changer la photo</label>
+        </div>
+        <span asp-validation-for="ImagePath" class="text-danger"></span>
+    </div>
+
+    @* Existing image preview *@
+    <div class="form-group">
+        <img id="imageEmp" src="@photoPath" asp-append-version="true" alt="Product image"
+             class="img-thumbnail" style="max-height:120px; width:auto;" />
+    </div>
+
+    <div class="form-group">
+        <button type="submit" class="btn btn-primary">Update</button>
+        <a asp-action="Index" asp-controller="Product" class="btn btn-secondary ml-2">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const input = document.getElementById('imageInput');
+            if (!input) return;
+
+            input.addEventListener('change', function () {
+                const file = this.files && this.files[0];
+                const label = this.nextElementSibling;
+                if (label) label.textContent = file ? file.name : 'Cliquer ici pour changer la photo';
+
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const img = document.getElementById('imageEmp');
+                    if (img) img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        })();
+    </script>
+}
+    </div>
+</div>

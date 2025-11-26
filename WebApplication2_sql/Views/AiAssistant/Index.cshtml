@@ -1,0 +1,296 @@
+﻿@{
+    ViewData["Title"] = "Assistant IA - Commandes";
+}
+
+<style>
+    .chat-wrapper {
+        height: 70vh;
+        max-height: 600px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .chat-header {
+        padding: .75rem 1rem;
+        border-bottom: 1px solid #dee2e6;
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        background: linear-gradient(135deg, #81c408, #055160);
+        color: #fff;
+        border-top-left-radius: .5rem;
+        border-top-right-radius: .5rem;
+    }
+
+    .chat-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, .2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+    }
+
+    .chat-body {
+        flex: 1;
+        padding: 1rem;
+        overflow-y: auto;
+        background: #f3f4f6;
+    }
+
+    .chat-footer {
+        padding: .75rem;
+        border-top: 1px solid #dee2e6;
+        background: #fff;
+        border-bottom-left-radius: .5rem;
+        border-bottom-right-radius: .5rem;
+    }
+
+    .message-row {
+        display: flex;
+        margin-bottom: .5rem;
+    }
+
+        .message-row.user {
+            justify-content: flex-end;
+        }
+
+        .message-row.assistant {
+            justify-content: flex-start;
+        }
+
+    .message-bubble {
+        max-width: 75%;
+        padding: .6rem .85rem;
+        border-radius: 1rem;
+        font-size: .95rem;
+        line-height: 1.4;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, .05);
+    }
+
+        .message-bubble.user {
+            background: #81c408;
+            color: #fff;
+            border-bottom-right-radius: .2rem;
+        }
+
+        .message-bubble.assistant {
+            background: #ffffff;
+            color: #111827;
+            border-bottom-left-radius: .2rem;
+        }
+
+    .message-meta {
+        font-size: .7rem;
+        color: #9ca3af;
+        margin-top: .15rem;
+    }
+
+    .typing-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+    }
+
+    .typing-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: #9ca3af;
+        animation: typing 1s infinite ease-in-out;
+    }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: .15s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: .3s;
+        }
+
+    @@keyframes typing {
+        0%, 60%, 100%
+
+    {
+        transform: translateY(0);
+        opacity: .4;
+    }
+
+    30% {
+        transform: translateY(-3px);
+        opacity: 1;
+    }
+
+    }
+
+    .chat-quick-questions button {
+        margin-right: .25rem;
+        margin-bottom: .25rem;
+    }
+</style>
+<div class="container-fluid py-3 mb-5 hero-header">
+    <div class="container py-5">
+<div class="container mt-3">
+    <div class="chat-wrapper shadow-sm mx-auto" style="max-width: 900px;">
+        <div class="chat-header">
+            <div class="chat-avatar">
+                AI
+            </div>
+            <div>
+                <div class="fw-semibold">Assistant IA – Commandes</div>
+                <div style="font-size: .8rem; opacity: .8;">
+                    Pose une question sur tes ventes / produits
+                </div>
+            </div>
+        </div>
+
+        <div id="chat" class="chat-body">
+            <div class="message-row assistant">
+                <div class="message-bubble assistant">
+                    Salut 👋 Je suis ton assistant de gestion.<br />
+                    Tu peux me demander :
+                    <ul class="mb-0">
+                        <li>Combien de commandes récentes ?</li>
+                        <li>Quels produits sont les plus vendus ?</li>
+                        <li>Le total des ventes d’aujourd’hui ?</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-footer">
+            <div class="chat-quick-questions mb-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary quick-btn">
+                    Total des ventes aujourd'hui
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary quick-btn">
+                    Top 3 produits les plus vendus
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary quick-btn">
+                    Combien de commandes cette semaine
+                </button>
+            </div>
+
+            <div class="input-group">
+                <input id="message" class="form-control" placeholder="Écris ta question ici..." />
+                <button id="sendBtn" class="btn btn-primary">
+                    Envoyer
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+@section Scripts {
+    <script>
+        const sendBtn = document.getElementById("sendBtn");
+        const msgInput = document.getElementById("message");
+        const chat = document.getElementById("chat");
+        const quickButtons = document.querySelectorAll(".quick-btn");
+
+        function currentTime() {
+            const d = new Date();
+            return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function appendMessage(sender, text, type) {
+            const row = document.createElement("div");
+            row.className = "message-row " + type;
+
+            const bubbleWrapper = document.createElement("div");
+            bubbleWrapper.className = "message-bubble " + type;
+            bubbleWrapper.innerHTML = text.replace(/\n/g, "<br>");
+
+            const meta = document.createElement("div");
+            meta.className = "message-meta";
+            meta.textContent = (sender || "") + " " + currentTime();
+
+            row.appendChild(bubbleWrapper);
+            row.appendChild(meta);
+
+            chat.appendChild(row);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        let typingRow = null;
+
+        function showTyping() {
+            typingRow = document.createElement("div");
+            typingRow.className = "message-row assistant";
+
+            const bubble = document.createElement("div");
+            bubble.className = "message-bubble assistant";
+
+            bubble.innerHTML = `
+                <span class="typing-indicator">
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                </span>
+            `;
+
+            typingRow.appendChild(bubble);
+            chat.appendChild(typingRow);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function hideTyping() {
+            if (typingRow) {
+                chat.removeChild(typingRow);
+                typingRow = null;
+            }
+        }
+
+        function sendMessage(text) {
+            const message = (text ?? msgInput.value).trim();
+            if (!message) return;
+
+            appendMessage("Toi", message, "user");
+
+            msgInput.value = "";
+            msgInput.focus();
+
+            showTyping();
+
+            fetch('@Url.Action("Ask", "AiAssistant")', {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"
+                },
+                body: "message=" + encodeURIComponent(message)
+            })
+            .then(r => r.json())
+            .then(data => {
+                hideTyping();
+                if (data.error) {
+                    appendMessage("Erreur", data.error, "assistant");
+                } else {
+                    appendMessage("Assistant", data.answer, "assistant");
+                }
+            })
+            .catch(err => {
+                hideTyping();
+                appendMessage("Erreur", "Problème réseau : " + err, "assistant");
+            });
+        }
+
+        sendBtn.addEventListener("click", function () {
+            sendMessage();
+        });
+
+        msgInput.addEventListener("keyup", function (e) {
+            if (e.key === "Enter") {
+                sendMessage();
+            }
+        });
+
+        quickButtons.forEach(btn => {
+            btn.addEventListener("click", () => {
+                sendMessage(btn.textContent);
+            });
+        });
+    </script>
+}
